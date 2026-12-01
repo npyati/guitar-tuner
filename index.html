@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tuner — song.study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Tokens shared with song.study: flat surfaces, hairlines, one orange. */
+:root{
+  color-scheme:light;
+  --ground:#F7F6F3;--surface:#FFFFFF;--surface-2:#F4F2EE;
+  --line:#E5E2DB;--line-2:#D3CFC6;
+  --ink:#121211;--ink-2:#6B6760;--ink-3:#A09B93;
+  --accent:#FF4A00;--ok:#27C08A;--warn:#FF9E22;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#0B0B0A;--surface:#121211;--surface-2:#171715;
+    --line:#242421;--line-2:#34332E;
+    --ink:#F2F0EA;--ink-2:#8E8A81;--ink-3:#5E5A53;
+    --accent:#FF5C1A;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#0B0B0A;--surface:#121211;--surface-2:#171715;
+  --line:#242421;--line-2:#34332E;
+  --ink:#F2F0EA;--ink-2:#8E8A81;--ink-3:#5E5A53;
+  --accent:#FF5C1A;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{
+  margin:0;background:var(--ground);color:var(--ink);
+  font:400 12px/1.5 "IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
+  padding:22px 16px 30px;overflow-x:hidden;
+}
+.lbl{font-size:10px;letter-spacing:.06em;text-transform:lowercase;color:var(--ink-3)}
+
+.device{max-width:720px;margin:0 auto;background:var(--surface);border:1px solid var(--line-2)}
+.rail{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 14px;border-bottom:1px solid var(--line-2)}
+.brand{display:flex;align-items:center;gap:8px}
+.brand b{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:lowercase}
+.dot{width:7px;height:7px;background:var(--accent);flex:none}
+.spacer{flex:1 1 auto}
+
+button,select{font:inherit;color:inherit}
+.key{
+  appearance:none;cursor:pointer;background:transparent;
+  border:1px solid var(--line-2);border-radius:0;height:26px;padding:0 10px;
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:10.5px;letter-spacing:.04em;text-transform:lowercase;
+  color:var(--ink-2);transition:color .1s linear,border-color .1s linear,background-color .1s linear;
+}
+.key:hover:not(:disabled){color:var(--ink);border-color:var(--ink-3)}
+.key.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.key[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.key.sq{width:26px;padding:0;display:grid;place-items:center;font-size:11px}
+.key:focus-visible{outline:1.5px solid var(--accent);outline-offset:1px}
+select.key{padding-right:6px}
+
+.lcd{display:flex;align-items:stretch;flex-wrap:wrap;border-bottom:1px solid var(--line-2)}
+.readout{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:12px 20px;border-left:1px solid var(--line)}
+.readout:first-child{border-left:0;padding-left:14px}
+.readout .v{font-size:26px;line-height:1;letter-spacing:-.035em;color:var(--ink)}
+.readout.hot .v{color:var(--accent)}
+.armed{display:flex;align-items:center;gap:7px;padding:12px 14px;border-left:1px solid var(--line);opacity:.2;transition:opacity .12s linear;margin-left:auto}
+.armed.live{opacity:1}
+.armed.live .dot{animation:blink 1.1s steps(1,end) infinite}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.armed.live .dot{animation:none}}
+
+.mod{padding:14px;border-bottom:1px solid var(--line-2)}
+.mod:last-child{border-bottom:0}
+.modhead{display:flex;align-items:center;gap:10px;margin-bottom:9px;flex-wrap:wrap}
+
+.stage{display:flex;align-items:baseline;justify-content:center;gap:10px;padding:26px 0 18px}
+.note{font-size:clamp(84px,20vw,128px);font-weight:400;line-height:.9;letter-spacing:-.06em;transition:color .12s linear}
+.oct{font-size:22px;color:var(--ink-3);letter-spacing:-.02em}
+.verdict{text-align:center;font-size:10.5px;letter-spacing:.06em;text-transform:lowercase;color:var(--ink-2);min-height:16px;margin-bottom:14px}
+
+.meter{position:relative;height:64px;border:1px solid var(--line);background:var(--surface)}
+.zone{position:absolute;top:0;bottom:0;left:46%;width:8%;background:color-mix(in srgb,var(--ok) 14%,transparent);border-left:1px solid color-mix(in srgb,var(--ok) 45%,transparent);border-right:1px solid color-mix(in srgb,var(--ok) 45%,transparent)}
+.tick{position:absolute;bottom:0;width:1px;background:var(--line-2)}
+.tick.big{background:var(--ink-3)}
+.tl{position:absolute;top:6px;transform:translateX(-50%);font-size:10px;color:var(--ink-3)}
+.needle{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;left:50%;background:var(--ink-3);transition:left .08s linear,background-color .12s linear}
+.ends{display:flex;justify-content:space-between;margin-top:6px}
+
+.strings{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;border:1px solid var(--line-2)}
+.str{appearance:none;cursor:pointer;background:transparent;border:0;border-left:1px solid var(--line-2);padding:10px 0 9px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--ink-2)}
+.str:first-child{border-left:0}
+.str .n{font-size:20px;letter-spacing:-.03em;color:var(--ink)}
+.str:hover{background:var(--surface-2)}
+.str.hit{box-shadow:inset 0 -3px 0 var(--accent)}
+.str.hit.good{box-shadow:inset 0 -3px 0 var(--ok)}
+.str[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.str[aria-pressed="true"] .n{color:var(--surface)}
+.str:focus-visible{outline:1.5px solid var(--accent);outline-offset:-2px}
+
+.fxrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.note-text{font-family:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:13px;line-height:1.55;color:var(--ink-2);margin:0;max-width:56ch}
+#err{color:var(--accent)}
+@media (max-width:520px){.readout{padding:10px 12px}.readout .v{font-size:20px}.armed{display:none}}
+</style>
+</head>
+<body>
+<div class="device">
+  <div class="rail">
+    <div class="brand"><span class="dot"></span><b>song.study</b><span class="lbl">/ tuner</span></div>
+    <div class="spacer"></div>
+    <select class="key" id="tuning" aria-label="Tuning"></select>
+    <button class="key sq" id="theme" title="Toggle theme">◐</button>
+  </div>
+
+  <div class="lcd">
+    <div class="readout hot"><span class="lbl">cents</span><span class="v" id="cents">––</span></div>
+    <div class="readout"><span class="lbl">heard hz</span><span class="v" id="hz">–––.–</span></div>
+    <div class="readout"><span class="lbl">target hz</span><span class="v" id="target">–––.–</span></div>
+    <div class="armed" id="armed"><span class="dot"></span><span class="lbl">listening</span></div>
+  </div>
+
+  <div class="mod">
+    <div class="stage"><span class="note" id="note">–</span><span class="oct" id="oct"></span></div>
+    <div class="verdict" id="verdict">press listen, then play one string</div>
+    <div class="meter" id="meter"><div class="zone"></div><div class="needle" id="needle"></div></div>
+    <div class="ends"><span class="lbl">flat — tighten</span><span class="lbl">sharp — loosen</span></div>
+  </div>
+
+  <div class="mod">
+    <div class="modhead"><span class="lbl">strings</span><div class="spacer"></div><span class="lbl" id="mode">auto</span></div>
+    <div class="strings" id="strings"></div>
+  </div>
+
+  <div class="mod">
+    <div class="fxrow">
+      <button class="key on" id="start">listen</button>
+      <button class="key" id="ref">reference tone</button>
+      <div class="spacer"></div>
+      <span class="lbl">a4</span>
+      <select class="key" id="a4" aria-label="A4 reference"></select>
+    </div>
+    <p class="note-text" style="margin-top:12px">Auto picks the nearest string. Tap a string to lock onto it, tap it again to return to auto. The reference tone plays the locked string, or the low string in auto.</p>
+    <p class="note-text" id="err"></p>
+  </div>
+</div>
+
+<script>
+{
+const TUNINGS = {
+  "standard": ["E2","A2","D3","G3","B3","E4"],
+  "drop d": ["D2","A2","D3","G3","B3","E4"],
+  "half step down": ["D#2","G#2","C#3","F#3","A#3","D#4"],
+  "full step down": ["D2","G2","C3","F3","A3","D4"],
+  "dadgad": ["D2","A2","D3","G3","A3","D4"],
+  "open g": ["D2","G2","D3","G3","B3","D4"],
+  "open d": ["D2","A2","D3","F#3","A3","D4"]
+};
+const NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const FLAT = {"C#":"D♭","D#":"E♭","F#":"G♭","G#":"A♭","A#":"B♭"};
+const $ = id => document.getElementById(id);
+
+let a4 = 440, tuning = "standard", locked = -1;
+let ctx, analyser, buf, stream, running = false, raf, refOsc = null;
+let history = [], smooth = 0, lastSeen = 0;
+
+const midiOf = n => { const m = n.match(/^([A-G]#?)(\d)$/); return NAMES.indexOf(m[1]) + 12 * (+m[2] + 1); };
+const freqOf = midi => a4 * Math.pow(2, (midi - 69) / 12);
+const pitch = n => { const p = n.replace(/\d/, ""); return FLAT[p] && tuning === "half step down" ? FLAT[p] : p; };
+const oct = n => n.slice(-1);
+
+// theme
+try { const t = localStorage.getItem("tuner-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+$("theme").onclick = () => {
+  const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme:dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("tuner-theme", r.dataset.theme); } catch (e) {}
+};
+
+// controls
+$("tuning").innerHTML = Object.keys(TUNINGS).map(t => `<option>${t}</option>`).join("");
+$("a4").innerHTML = Array.from({length: 21}, (_, i) => 430 + i).map(v => `<option ${v === 440 ? "selected" : ""}>${v}</option>`).join("");
+$("tuning").onchange = e => { tuning = e.target.value; locked = -1; drawStrings(); };
+$("a4").onchange = e => { a4 = +e.target.value; drawStrings(); };
+
+function drawStrings() {
+  $("strings").innerHTML = TUNINGS[tuning].map((n, i) =>
+    `<button class="str" data-i="${i}" aria-pressed="${i === locked}"><span class="n">${pitch(n)}</span><span class="lbl">${6 - i} · ${freqOf(midiOf(n)).toFixed(1)}</span></button>`).join("");
+  [...$("strings").children].forEach(b => b.onclick = () => {
+    const i = +b.dataset.i; locked = locked === i ? -1 : i; drawStrings();
+  });
+  $("mode").textContent = locked < 0 ? "auto" : "locked · string " + (6 - locked);
+}
+drawStrings();
+
+// meter ticks: -50..+50 cents
+(() => {
+  let s = "";
+  for (let c = -50; c <= 50; c += 5) {
+    const x = 50 + c, big = c % 25 === 0;
+    s += `<div class="tick ${big ? "big" : ""}" style="left:${x}%;height:${big ? 22 : 12}px"></div>`;
+    if (big) s += `<span class="tl" style="left:${x}%">${c > 0 ? "+" + c : c}</span>`;
+  }
+  $("meter").insertAdjacentHTML("afterbegin", s);
+})();
+
+function idle(msg) {
+  $("needle").style.left = "50%"; $("needle").style.background = "var(--ink-3)";
+  $("note").style.color = "var(--ink-3)"; $("verdict").textContent = msg;
+  [...$("strings").children].forEach(b => b.classList.remove("hit", "good"));
+}
+
+// YIN pitch detection
+function yin(data, sr) {
+  const N = data.length, half = N >> 1, d = new Float32Array(half);
+  let rms = 0; for (let i = 0; i < N; i++) rms += data[i] * data[i];
+  if (Math.sqrt(rms / N) < 0.01) return -1;
+  const minTau = Math.floor(sr / 1400), maxTau = Math.min(half - 1, Math.floor(sr / 60));
+  for (let tau = 1; tau <= maxTau; tau++) {
+    let sum = 0; for (let i = 0; i < half; i++) { const x = data[i] - data[i + tau]; sum += x * x; } d[tau] = sum;
+  }
+  let run = 0; d[0] = 1;
+  for (let tau = 1; tau <= maxTau; tau++) { run += d[tau]; d[tau] = d[tau] * tau / (run || 1); }
+  let tau = -1;
+  for (let t = Math.max(2, minTau); t < maxTau; t++) {
+    if (d[t] < 0.12) { while (t + 1 < maxTau && d[t + 1] < d[t]) t++; tau = t; break; }
+  }
+  if (tau < 0) return -1;
+  const a = d[tau - 1], b = d[tau], c = d[tau + 1], den = a + c - 2 * b;
+  return sr / (tau + (den ? (a - c) / (2 * den) : 0));
+}
+
+function tick() {
+  analyser.getFloatTimeDomainData(buf);
+  const f = yin(buf, ctx.sampleRate), now = performance.now();
+  if (f > 0) {
+    history.push(f); if (history.length > 5) history.shift();
+    show([...history].sort((x, y) => x - y)[history.length >> 1]); lastSeen = now;
+  } else if (now - lastSeen > 900 && history.length) {
+    history = []; idle("play one string");
+  }
+  raf = requestAnimationFrame(tick);
+}
+
+function show(f) {
+  const strs = TUNINGS[tuning], midis = strs.map(midiOf);
+  let i = locked;
+  if (i < 0) { let best = Infinity; midis.forEach((m, k) => { const dc = Math.abs(1200 * Math.log2(f / freqOf(m))); if (dc < best) { best = dc; i = k; } }); }
+  const target = freqOf(midis[i]), cents = 1200 * Math.log2(f / target);
+  smooth += (cents - smooth) * 0.35;
+  const ac = Math.abs(smooth), good = ac < 4;
+  const color = good ? "var(--ok)" : ac < 15 ? "var(--warn)" : "var(--accent)";
+  $("note").textContent = pitch(strs[i]); $("oct").textContent = oct(strs[i]);
+  $("note").style.color = good ? "var(--ok)" : "var(--ink)";
+  $("hz").textContent = f.toFixed(1); $("target").textContent = target.toFixed(1);
+  $("cents").textContent = (smooth > 0 ? "+" : smooth < 0 ? "−" : "") + Math.abs(smooth).toFixed(0);
+  $("needle").style.left = (50 + Math.max(-50, Math.min(50, smooth))) + "%";
+  $("needle").style.background = color;
+  $("verdict").textContent = good ? "in tune" : Math.abs(cents) > 300 ? "way off — check the string" : smooth < 0 ? "flat — tighten" : "sharp — loosen";
+  [...$("strings").children].forEach((b, k) => { b.classList.toggle("hit", k === i); b.classList.toggle("good", k === i && good); });
+}
+
+$("start").onclick = async () => {
+  if (running) {
+    cancelAnimationFrame(raf); stream.getTracks().forEach(t => t.stop()); running = false;
+    $("start").textContent = "listen"; $("start").classList.add("on"); $("armed").classList.remove("live");
+    history = []; idle("stopped"); return;
+  }
+  try {
+    ctx = ctx || new AudioContext(); await ctx.resume();
+    stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+    const src = ctx.createMediaStreamSource(stream);
+    analyser = ctx.createAnalyser(); analyser.fftSize = 4096; src.connect(analyser);
+    buf = new Float32Array(analyser.fftSize);
+    running = true; $("err").textContent = "";
+    $("start").textContent = "stop"; $("start").classList.remove("on"); $("armed").classList.add("live");
+    idle("play one string"); tick();
+  } catch (e) {
+    $("err").textContent = "Couldn't open the microphone (" + e.message + "). Allow mic access for this page and try again.";
+  }
+};
+
+$("ref").onclick = async () => {
+  ctx = ctx || new AudioContext(); await ctx.resume();
+  if (refOsc) { refOsc.stop(); return; }
+  const strs = TUNINGS[tuning], i = locked >= 0 ? locked : 0, f = freqOf(midiOf(strs[i]));
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = "triangle"; o.frequency.value = f;
+  g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(0.15, ctx.currentTime + 0.03);
+  o.connect(g).connect(ctx.destination); o.start(); refOsc = o;
+  $("ref").setAttribute("aria-pressed", "true"); $("ref").textContent = "stop " + pitch(strs[i]) + oct(strs[i]);
+  o.onended = () => { refOsc = null; $("ref").setAttribute("aria-pressed", "false"); $("ref").textContent = "reference tone"; };
+  setTimeout(() => { if (refOsc === o) o.stop(); }, 4000);
+};
+}
+</script>
+</body>
+</html>
